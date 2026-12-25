@@ -1,0 +1,30 @@
+name: Upload CodeMind deployment ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify deployment ZIP
+        run: |
+          test -f codemind-deploy.zip
+          unzip -tq codemind-deploy.zip
+          if unzip -Z1 codemind-deploy.zip | grep -E '(^|/)(node_modules|dist|\.git)(/|$)|(^|/)\.env[^/]*$|(^|/)[^/]*(credential|secret)[^/]*$|(^|/)[^/]*\.(pem|key|p12|pfx|jks|keystore|crt|der)$'; then
+            echo "Deployment ZIP contains a prohibited path." >&2
+            exit 1
+          fi
+
+      - name: Upload deployment artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codemind-deploy
+          path: codemind-deploy.zip
+          if-no-files-found: error
